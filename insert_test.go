@@ -125,7 +125,7 @@ func TestInsertWithByteSliceSlice(t *testing.T) {
 		memeduck.Insert("hoge", []string{"a", "b"}).Values([][][]byte{
 			{{0, 1}, {2, 3, 4}},
 		}),
-		`INSERT INTO hoge (a, b) VALUES (B"\x00\x01", B"\x02\x03\x04")`,
+		`INSERT INTO hoge (a, b) VALUES (b"\x00\x01", b"\x02\x03\x04")`,
 	)
 	testInsert(t,
 		memeduck.Insert("hoge", []string{"a", "b"}).Values([][][]byte{
@@ -140,7 +140,7 @@ func TestInsertWithByteSliceSliceSlice(t *testing.T) {
 		memeduck.Insert("hoge", []string{"a", "b", "c"}).Values([][][][]byte{
 			{{}, {{0, 1}}, {{2, 3, 4}, nil}},
 		}),
-		`INSERT INTO hoge (a, b, c) VALUES (ARRAY[], ARRAY[B"\x00\x01"], ARRAY[B"\x02\x03\x04", NULL])`,
+		`INSERT INTO hoge (a, b, c) VALUES (ARRAY[], ARRAY[b"\x00\x01"], ARRAY[b"\x02\x03\x04", NULL])`,
 	)
 }
 
@@ -717,14 +717,14 @@ func TestInsertWithHeteroSlice(t *testing.T) {
 		memeduck.Insert("hoge", []string{"a", "b", "c", "d"}).Values([][]interface{}{
 			{int64(123), "45", []byte{6}, nil},
 		}),
-		`INSERT INTO hoge (a, b, c, d) VALUES (123, "45", B"\x06", NULL)`,
+		`INSERT INTO hoge (a, b, c, d) VALUES (123, "45", b"\x06", NULL)`,
 	)
 	testInsert(t,
 		memeduck.Insert("hoge", []string{"a", "b", "c", "d"}).Values([]interface{}{
 			[]interface{}{int64(123), "45", []byte{6}, nil},
 			[]int{1, 2, 3, 4},
 		}),
-		`INSERT INTO hoge (a, b, c, d) VALUES (123, "45", B"\x06", NULL), (1, 2, 3, 4)`,
+		`INSERT INTO hoge (a, b, c, d) VALUES (123, "45", b"\x06", NULL), (1, 2, 3, 4)`,
 	)
 }
 

@@ -46,7 +46,7 @@ func TestDelete(t *testing.T) {
 			memeduck.Eq(memeduck.Ident("b"), "2"),
 			memeduck.Ne(memeduck.Ident("c"), []byte{3}),
 		),
-		`DELETE FROM hoge WHERE a = 1 AND b = "2" AND c != B"\x03"`,
+		`DELETE FROM hoge WHERE a = 1 AND b = "2" AND c != b"\x03"`,
 	)
 }
 
@@ -58,7 +58,7 @@ func TestDeleteWithMultipleWhereClause(t *testing.T) {
 			memeduck.Eq(memeduck.Ident("b"), "2"),
 			memeduck.Ne(memeduck.Ident("c"), []byte{3}),
 		),
-		`DELETE FROM hoge WHERE a = 1 AND b = "2" AND c != B"\x03"`,
+		`DELETE FROM hoge WHERE a = 1 AND b = "2" AND c != b"\x03"`,
 	)
 }
 
