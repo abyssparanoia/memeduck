@@ -56,7 +56,7 @@ func TestSelect(t *testing.T) {
 			memeduck.Eq(memeduck.Ident("b"), "2"),
 			memeduck.Ne(memeduck.Ident("c"), []byte{3}),
 		),
-		`SELECT a, b FROM hoge WHERE a = 1 AND b = "2" AND c != B"\x03"`,
+		`SELECT a, b FROM hoge WHERE a = 1 AND b = "2" AND c != b"\x03"`,
 	)
 	testSelect(t,
 		memeduck.Select("hoge", []string{"a", "b"}).Where(

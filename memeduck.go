@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/cloudspannerecosystem/memefish/ast"
+	"github.com/cloudspannerecosystem/memefish/token"
 	"github.com/pkg/errors"
 
 	"github.com/abyssparanoia/memeduck/internal"
@@ -116,7 +117,7 @@ func isCountStar(s string) bool {
 	return strings.ToLower(s) == "count(*)"
 }
 
-func (s *SelectStmt) toAST() (*ast.Select, error) {
+func (s *SelectStmt) toAST() (*ast.Query, error) {
 	var err error
 	var where *ast.Where = nil
 	if len(s.conds) > 0 {
@@ -180,8 +181,8 @@ func (s *SelectStmt) toAST() (*ast.Select, error) {
 		hint := &ast.Hint{
 			Records: []*ast.HintRecord{
 				{
-					Key: &ast.Ident{
-						Name: "FORCE_INDEX",
+					Key: &ast.Path{
+						Idents: []*ast.Ident{{Name: "FORCE_INDEX"}},
 					},
 					Value: &ast.Ident{
 						Name: s.forceIndex,
@@ -192,16 +193,31 @@ func (s *SelectStmt) toAST() (*ast.Select, error) {
 		fromSource.Hint = hint
 	}
 
-	return &ast.Select{
-		From: &ast.From{
-			Source: fromSource,
+	var as ast.SelectAs = nil
+	if s.asStruct {
+		as = &ast.AsStruct{}
+	}
+
+	// memefish moved ORDER BY / LIMIT from Select to the wrapping Query node.
+	return &ast.Query{
+		Query: &ast.Select{
+			From: &ast.From{
+				Source: fromSource,
+			},
+			As:      as,
+			Results: items,
+			Where:   where,
 		},
-		AsStruct: s.asStruct,
-		Results:  items,
-		Where:    where,
-		OrderBy:  orderBy,
-		Limit:    limit,
+		OrderBy: orderBy,
+		Limit:   limit,
 	}, nil
+}
+
+// tablePath wraps a table name in the ast.Path memefish now uses for DML table names.
+func tablePath(table string) *ast.Path {
+	return &ast.Path{
+		Idents: []*ast.Ident{{Name: table}},
+	}
 }
 
 // UpdateStmt builds UPDATE statements.
@@ -216,7 +232,7 @@ type updateItem struct {
 	value interface{}
 }
 
-func (i *updateItem) toASTUpdateItem() (*ast.UpdateItem, error) {
+func (i *updateItem) toASTUpdateItem() (ast.UpdateItem, error) {
 	if len(i.ident.names) <= 0 {
 		return nil, errors.New("empty identifier")
 	}
@@ -229,9 +245,9 @@ func (i *updateItem) toASTUpdateItem() (*ast.UpdateItem, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &ast.UpdateItem{
-		Path: path,
-		Expr: expr,
+	return &ast.UpdateItemSetValue{
+		Path:        path,
+		DefaultExpr: &ast.DefaultExpr{Expr: expr},
 	}, nil
 }
 
@@ -271,7 +287,7 @@ func (s *UpdateStmt) toAST() (*ast.Update, error) {
 	if len(s.items) <= 0 {
 		return nil, errors.New("no SET clause is specified")
 	}
-	items := make([]*ast.UpdateItem, 0, len(s.items))
+	items := make([]ast.UpdateItem, 0, len(s.items))
 	for _, item := range s.items {
 		astItem, err := item.toASTUpdateItem()
 		if err != nil {
@@ -285,7 +301,7 @@ func (s *UpdateStmt) toAST() (*ast.Update, error) {
 		return nil, err
 	}
 	return &ast.Update{
-		TableName: &ast.Ident{Name: s.table},
+		TableName: tablePath(s.table),
 		Updates:   items,
 		Where:     cond,
 	}, nil
@@ -325,7 +341,7 @@ func (s *DeleteStmt) toAST() (*ast.Delete, error) {
 		return nil, err
 	}
 	return &ast.Delete{
-		TableName: &ast.Ident{Name: s.table},
+		TableName: tablePath(s.table),
 		Where:     cond,
 	}, nil
 }
@@ -384,7 +400,9 @@ func (s *InsertStmt) toAST() (*ast.Insert, error) {
 		return nil, errors.Errorf("can't create InsertInput")
 	}
 	return &ast.Insert{
-		TableName: &ast.Ident{Name: s.table},
+		// The zero token.Pos is a valid position, so the printer would emit "INSERT OR INTO" unless this is invalidated.
+		Or:        token.InvalidPos,
+		TableName: tablePath(s.table),
 		Columns:   cols,
 		Input:     input,
 	}, nil
